@@ -1,0 +1,42 @@
+name: 법령·판례 데이터 자동 수집
+
+on:
+  # 매일 한국시간(KST) 오전 7시 자동 실행 (UTC 22:00)
+  schedule:
+    - cron: "0 22 * * *"
+  # GitHub Actions 탭에서 'Run workflow' 버튼으로 언제든 수동 실행 가능
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-commit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 저장소 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 설정
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 법령·판례·KOSHA Open API 데이터 수집 실행
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          LAW_OC_KEY: ${{ secrets.LAW_OC_KEY }}
+        run: python scripts/fetch_legal_data.py
+
+      - name: 변경된 데이터 자동 커밋 및 푸시
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --staged --quiet; then
+            echo "변경된 법령·판례 데이터가 없습니다."
+          else
+            git commit -m "chore: 법령·판례 최신 데이터 자동 업데이트"
+            git push
+          fi
