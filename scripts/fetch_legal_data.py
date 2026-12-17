@@ -37,6 +37,7 @@ KOSHA_CATEGORIES = {
 
 # 초기 수집할 핵심 검색 키워드 (추후 자유롭게 추가/수정 가능)
 KOSHA_KEYWORDS = [
+    "안전보건대장",
     "중대재해",
     "안전보건관리책임자",
     "추락",
@@ -47,6 +48,7 @@ KOSHA_KEYWORDS = [
     "보호구",
     "도급",
     "위험성평가",
+    "건설공사",
 ]
 
 KOSHA_ROWS_PER_QUERY = 20

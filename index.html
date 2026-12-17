@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safety Law AI — 산안법·건설진흥법·중대재해처벌법 스마트 검색</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+  <style>
+    :root {
+      --primary: #0047ab;
+      --primary-hover: #003888;
+      --primary-soft: #eef4ff;
+      --primary-border: #c7dbff;
+      --bg: #ffffff;
+      --sidebar-bg: #f6f8fc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.07);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Left Slim Sidebar ── */
+    .sidebar {
+      width: 64px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+      gap: 14px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 71, 171, 0.25);
+      border: none;
+    }
+
+    .side-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .side-btn:hover {
+      background: #e6ecf7;
+      color: var(--primary);
+    }
+
+    .sidebar-spacer {
+      flex: 1;
+    }
+
+    /* ── Main Area ── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+      position: relative;
+    }
+
+    /* Top Nav */
+    .topbar {
+      height: 58px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .status-dot.online {
+      background: #10b981;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-link:hover {
+      background: var(--sidebar-bg);
+      color: var(--primary);
+    }
+
+    /* ── Content Container ── */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Landing (Hero) Mode */
+    .workspace.is-landing {
+      justify-content: center;
+      padding: 0 24px 64px;
+      overflow-y: auto;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 32px;
+      transition: opacity 0.2s ease;
+    }
+
+    .workspace.is-chat .hero {
+      display: none;
+    }
+
+    .hero h1 {
+      font-size: clamp(26px, 3.6vw, 38px);
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Chat Stream */
+    .chat-scroll {
+      display: none;
+      width: 100%;
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 24px 28px;
+    }
+
+    .workspace.is-chat .chat-scroll {
+      display: block;
+    }
+
+    .chat-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .msg-row.user {
+      justify-content: flex-end;
+    }
+
+    .msg-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .msg-bubble {
+      max-width: 86%;
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+
+    .msg-row.user .msg-bubble {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 18px 18px 4px 18px;
+      box-shadow: var(--shadow-sm);
+      word-break: break-word;
+    }
+
+    .msg-row.bot .msg-bubble {
+      width: 100%;
+      max-width: 100%;
+      color: var(--text);
+    }
+
+    .bot-intro {
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    .bot-intro strong {
+      color: var(--primary);
+    }
+
+    /* Section Label inside Bot Reply */
+    .result-section-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Direct Law Citation Card */
+    .ref-card {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+
+    .ref-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .ref-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .ref-desc {
+      font-size: 13.5px;
+      color: #334155;
+      margin-bottom: 10px;
+      line-height: 1.55;
+    }
+
+    /* Data Source Card */
+    .source-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .source-card:hover {
+      border-color: var(--primary-border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge.law { background: #e0ecff; color: #0047ab; }
+    .badge.guide { background: #e6f7f1; color: #047857; }
+    .badge.media { background: #fef3c7; color: #b45309; }
+    .badge.case { background: #f3e8ff; color: #6d28d9; }
+    .badge.direct { background: #0047ab; color: #ffffff; }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-light);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+      line-height: 1.45;
+    }
+
+    .card-snippet {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 11px;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-line;
+    }
+
+    .card-snippet mark,
+    .card-snippet em.smart {
+      background: #fef08a;
+      color: #1e293b;
+      font-style: normal;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .url-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--primary);
+      background: #fff;
+      border: 1px solid var(--primary-border);
+      padding: 5px 11px;
+      border-radius: 7px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .url-btn:hover {
+      background: var(--primary-soft);
+    }
+
+    .url-btn.secondary {
+      color: var(--text-muted);
+      border-color: var(--border);
+      font-weight: 500;
+    }
+
+    .url-btn.secondary:hover {
+      background: var(--sidebar-bg);
+      color: var(--text);
+    }
+
+    .url-preview {
+      font-size: 11.5px;
+      color: var(--text-light);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 340px;
+    }
+
+    /* ── Input Box Wrapper ── */
+    .composer-wrap {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .workspace.is-chat .composer-dock {
+      width: 100%;
+      padding: 12px 24px 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0) 0%, #ffffff 24%);
+      flex-shrink: 0;
+    }
+
+    .workspace.is-landing .composer-dock {
+      width: 100%;
+    }
+
+    .composer {
+      background: #fff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px 10px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .composer:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 71, 171, 0.1);
+    }
+
+    .composer textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text);
+      min-height: 52px;
+      max-height: 160px;
+      background: transparent;
+    }
+
+    .workspace.is-chat .composer textarea {
+      min-height: 28px;
+    }
+
+    .composer textarea::placeholder {
+      color: var(--text-light);
+    }
+
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+      gap: 8px;
+    }
+
+    .composer-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-select {
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .filter-select:focus {
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .send-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .send-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .send-btn:active {
+      transform: scale(0.95);
+    }
+
+    .disclaimer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-light);
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+
+    /* ── Example Prompts (Landing Only) ── */
+    .examples {
+      width: 100%;
+      max-width: 720px;
+      margin-top: 38px;
+    }
+
+    .workspace.is-chat .examples {
+      display: none;
+    }
+
+    .examples-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .examples-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .example-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--primary);
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+    }
+
+    .example-card:hover {
+      border-color: var(--primary-border);
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-1px);
+    }
+
+    .example-card svg {
+      flex-shrink: 0;
+      color: var(--primary);
+    }
+
+    /* ── Browse Modal ── */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 820px;
+      max-height: 82vh;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal-close {
+      border: none;
+      background: none;
+      font-size: 20px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-search-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-search-input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .modal-search-input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #fff;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 720px) {
+      .sidebar {
+        display: none;
+      }
+      .topbar {
+        padding: 0 16px;
+      }
+      .examples-grid {
+        grid-template-columns: 1fr;
+      }
+      .topbar-nav {
+        gap: 8px;
+      }
+      .nav-link span {
+        display: none;
+      }
+      .url-preview {
+        max-width: 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Left Slim Sidebar -->
+  <aside class="sidebar" aria-label="사이드 메뉴">
+    <button class="brand-icon" id="btnHome" title="홈으로">S</button>
+    <button class="side-btn" id="btnNewChat" title="새 질문하기">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="side-btn" id="btnBrowseSide" title="수집 자료 전체 보기">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </button>
+    <div class="sidebar-spacer"></div>
+    <button class="side-btn" id="btnInfoSide" title="데이터 수집 정보">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    </button>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="status-pill" id="statusPill">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">데이터 불러오는 중...</span>
+        </span>
+      </div>
+      <nav class="topbar-nav">
+        <button class="nav-link" id="btnBrowseTop">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>일반 검색</span>
+        </button>
+        <button class="nav-link" id="btnLawShortcut">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          <span>주요 법령</span>
+        </button>
+        <button class="nav-link" id="btnInfoTop">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span>업데이트 현황</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="workspace is-landing" id="workspace">
+      <!-- Centered Hero -->
+      <section class="hero">
+        <h1>어떤 도움이 필요하세요?</h1>
+        <p>궁금한 안전·건설 법령이나 현장 상황을 입력하면 [Safety Law AI]가 관련 자료와 원문 URL을 정리해 드립니다.</p>
+      </section>
+
+      <!-- Chat Message Stream -->
+      <section class="chat-scroll" id="chatScroll" aria-live="polite">
+        <div class="chat-inner" id="chatInner"></div>
+      </section>
+
+      <!-- Composer -->
+      <div class="composer-dock">
+        <div class="composer-wrap">
+          <div class="composer">
+            <textarea
+              id="queryInput"
+              rows="2"
+              placeholder="궁금한 것들을 질문해보세요. (예: 산업안전보건법 제67조 및 안전보건대장 고시)"
+            ></textarea>
+            <div class="composer-footer">
+              <div class="composer-tools">
+                <select class="filter-select" id="categoryFilter" aria-label="검색 범위">
+                  <option value="ALL">전체 자료</option>
+                  <option value="LAW">법령·시행령·규칙·고시</option>
+                  <option value="GUIDE">KOSHA GUIDE</option>
+                  <option value="MEDIA">안전보건 미디어</option>
+                  <option value="CASE">판례</option>
+                </select>
+              </div>
+              <button class="send-btn" id="btnSend" title="검색하기" aria-label="검색하기">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="disclaimer">
+            ⓘ 본 검색 결과는 공공 API 기반 참고 정보이며, 법적 효력이나 법률 자문을 대체하지 않습니다. 정확한 원문은 국가법령정보센터·안전보건공단을 확인하세요.
+          </p>
+        </div>
+      </div>
+
+      <!-- Example Questions -->
+      <section class="examples">
+        <div class="examples-label">예시 질문으로 시작하기</div>
+        <div class="examples-grid">
+          <button class="example-card" data-q="산업안전보건법 제67조제1항~제3항 및 안전보건대장 고시">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>
+            <span>안전보건대장 · 제67조</span>
+          </button>
+          <button class="example-card" data-q="건설현장 추락 및 비계 안전기준 알려줘">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>추락·비계 안전기준</span>
+          </button>
+          <button class="example-card" data-q="중대재해처벌법 안전보건확보의무 관련 자료">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            <span>중대재해처벌법 핵심</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Browse / Info Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">자료 목록</h2>
+        <button class="modal-close" id="modalClose" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ── 상태 ──
+    const state = {
+      items: [],
+      meta: null,
+      fuse: null,
+      loaded: false,
+    };
+
+    // ── 공식 법령/고시 바로가기 매핑 (질문에 조문·고시명이 포함되면 즉시 공식 URL 생성) ──
+    const LAW_ALIASES = [
+      {
+        aliases: ["산업안전보건기준에 관한 규칙", "안전보건기준규칙", "안전보건규칙"],
+        officialName: "산업안전보건기준에 관한 규칙",
+        desc: "사업주가 준수해야 할 추락·비계·보호구·기계·전기 등 세부 안전·보건 기준",
+      },
+      {
+        aliases: ["산업안전보건법 시행령", "산안법 시행령"],
+        officialName: "산업안전보건법 시행령",
+        desc: "산업안전보건법 위임 사항 (안전보건관리체제, 안전보건대장 대상 금액 등)",
+      },
+      {
+        aliases: ["산업안전보건법 시행규칙", "산안법 시행규칙"],
+        officialName: "산업안전보건법 시행규칙",
+        desc: "산업안전보건법 시행 절차 및 서식 규정",
+      },
+      {
+        aliases: ["산업안전보건법", "산안법"],
+        officialName: "산업안전보건법",
+        desc: "산업 안전 및 보건에 관한 기준 확립과 산업재해 예방을 위한 기본 법률",
+      },
+      {
+        aliases: ["건설기술 진흥법 시행령", "건설진흥법 시행령", "건진법 시행령"],
+        officialName: "건설기술 진흥법 시행령",
+        desc: "건설공사 안전관리계획 수립 대상 및 안전점검 세부 기준",
+      },
+      {
+        aliases: ["건설기술 진흥법", "건설진흥법", "건진법"],
+        officialName: "건설기술 진흥법",
+        desc: "건설공사의 품질·안전관리 및 건설기술 진흥에 관한 법률",
+      },
+      {
+        aliases: ["중대재해 처벌 등에 관한 법률 시행령", "중대재해처벌법 시행령", "중처법 시행령"],
+        officialName: "중대재해 처벌 등에 관한 법률 시행령",
+        desc: "안전보건관리체계 구축 및 이행에 관한 세부 조치 사항",
+      },
+      {
+        aliases: ["중대재해 처벌 등에 관한 법률", "중대재해처벌법", "중처법"],
+        officialName: "중대재해 처벌 등에 관한 법률",
+        desc: "중대산업재해·중대시민재해 예방 및 경영책임자 처벌 규정",
+      },
+    ];
+
+    const CURATED_NOTICES = [
+      {
+        keywords: ["안전보건대장", "안전보건대장 고시", "건설공사 안전보건대장"],
+        title: "건설공사 안전보건대장의 작성 등에 관한 고시 (고용노동부고시)",
+        desc: "총공사금액 50억원 이상 건설공사 발주자의 기본·설계·공사안전보건대장 작성 항목, 확인 절차 및 전문가 검토 기준을 규정한 행정규칙입니다.",
+        urls: [
+          {
+            label: "국가법령정보센터 고시 원문 ↗",
+            url: "https://www.law.go.kr/행정규칙/건설공사안전보건대장의작성등에관한고시",
+          },
+          {
+            label: "고시 별표·첨부파일 다운로드 ↗",
+            url: "https://www.law.go.kr/LSW/flDownload.do?flSeq=141834869",
+          },
+        ],
+      },
+      {
+        keywords: ["위험성평가", "사업장 위험성평가"],
+        title: "사업장 위험성평가에 관한 지침 (고용노동부고시)",
+        desc: "유해·위험요인 파악, 위험성 결정 및 감소대책 수립·실행에 관한 표준 절차 고시입니다.",
+        urls: [
+          {
+            label: "국가법령정보센터 지침 원문 ↗",
+            url: "https://www.law.go.kr/행정규칙/사업장위험성평가에관한지침",
+          },
+        ],
+      },
+    ];
+
+    const ARTICLE_NOTES = {
+      "산업안전보건법 제67조": "건설공사발주자의 산업재해 예방 조치(기본·설계·공사안전보건대장 작성·제공·이행 확인 의무)를 규정합니다.",
+    };
+
+    // ── DOM 참조 ──
+    const workspace = document.getElementById("workspace");
+    const chatScroll = document.getElementById("chatScroll");
+    const chatInner = document.getElementById("chatInner");
+    const queryInput = document.getElementById("queryInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const toastEl = document.getElementById("toast");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getGroup(item) {
+      if (item.type === "판례") return "CASE";
+      if (item.category === "KOSHA GUIDE" || item.category_code === "7") return "GUIDE";
+      if (item.category === "안전보건 미디어" || item.category_code === "6") return "MEDIA";
+      return "LAW";
+    }
+
+    function getBadgeClass(item) {
+      const g = getGroup(item);
+      if (g === "CASE") return "case";
+      if (g === "GUIDE") return "guide";
+      if (g === "MEDIA") return "media";
+      return "law";
+    }
+
+    // ── JSON 데이터 로드 (GitHub Actions가 생성한 data/*.json) ──
+    async function loadData() {
+      const fetchSafe = async (path, fallback) => {
+        try {
+          const res = await fetch(`${path}?t=${Date.now()}`);
+          if (!res.ok) return fallback;
+          return await res.json();
+        } catch {
+          return fallback;
+        }
+      };
+
+      const [kosha, laws, cases, meta] = await Promise.all([
+        fetchSafe("./data/kosha.json", []),
+        fetchSafe("./data/laws.json", []),
+        fetchSafe("./data/cases.json", []),
+        fetchSafe("./data/meta.json", null),
+      ]);
+
+      state.items = [...laws, ...cases, ...kosha];
+      state.meta = meta;
+      state.loaded = true;
+
+      state.fuse = new Fuse(state.items, {
+        includeScore: true,
+        threshold: 0.42,
+        ignoreLocation: true,
+        minMatchCharLength: 2,
+        keys: [
+          { name: "title", weight: 0.45 },
+          { name: "keywords", weight: 0.25 },
+          { name: "matched_keywords", weight: 0.2 },
+          { name: "category", weight: 0.15 },
+          { name: "content", weight: 0.2 },
+          { name: "summary", weight: 0.25 },
+          { name: "holdings", weight: 0.2 },
+          { name: "revision_reason", weight: 0.15 },
+        ],
+      });
+
+      if (meta && state.items.length > 0) {
+        statusDot.classList.add("online");
+        statusText.textContent = `연동 완료 · 총 ${state.items.length.toLocaleString()}건`;
+      } else if (state.items.length > 0) {
+        statusDot.classList.add("online");
+        statusText.textContent = `총 ${state.items.length.toLocaleString()}건`;
+      } else {
+        statusText.textContent = "수집 데이터 대기 중 (공식 법령 바로가기 사용 가능)";
+      }
+    }
+
+    // ── 질문에서 법령명·조문번호·고시 자동 추출 ──
+    function extractDirectReferences(query) {
+      const refs = [];
+      const seen = new Set();
+      const normalized = query.replace(/\s+/g, " ");
+
+      // 1) 법령 + 조문 파싱 (예: 산업안전보건법 제67조제1항~제3항)
+      for (const law of LAW_ALIASES) {
+        const matchedAlias = law.aliases.find((a) => normalized.includes(a));
+        if (!matchedAlias) continue;
+
+        const escapedAlias = matchedAlias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const articleRegex = new RegExp(
+          `${escapedAlias}\\s*(제\\s*\\d+\\s*조(?:의\\s*\\d+)?)(?:\\s*제\\s*\\d+\\s*항(?:\\s*[~\\-–]\\s*제?\\s*\\d+\\s*항)?)?`,
+          "g"
+        );
+        const match = articleRegex.exec(normalized);
+
+        if (match) {
+          const fullCite = match[0].replace(/\s+/g, " ").trim();
+          const artOnly = match[1].replace(/\s+/g, "");
+          const key = `${law.officialName}-${artOnly}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            const noteKey = `${law.officialName} ${artOnly}`;
+            refs.push({
+              title: `${law.officialName} ${fullCite.replace(matchedAlias, "").trim()}`,
+              desc: ARTICLE_NOTES[noteKey] || law.desc,
+              urls: [
+                {
+                  label: `${artOnly} 조문 원문 보기 ↗`,
+                  url: `https://www.law.go.kr/법령/${encodeURIComponent(law.officialName)}/${encodeURIComponent(artOnly)}`,
+                },
+                {
+                  label: "법령 전체 보기 ↗",
+                  url: `https://www.law.go.kr/법령/${encodeURIComponent(law.officialName)}`,
+                },
+              ],
+            });
+          }
+        } else if (!seen.has(law.officialName)) {
+          // 상위 법령 중복 방지 (예: 시행령이 이미 잡혔으면 모법 생략)
+          const alreadyHasMoreSpecific = [...seen].some((k) => k.startsWith(law.officialName));
+          if (!alreadyHasMoreSpecific) {
+            seen.add(law.officialName);
+            refs.push({
+              title: law.officialName,
+              desc: law.desc,
+              urls: [
+                {
+                  label: "국가법령정보센터 원문 ↗",
+                  url: `https://www.law.go.kr/법령/${encodeURIComponent(law.officialName)}`,
+                },
+              ],
+            });
+          }
+        }
+      }
+
+      // 2) 주요 고시·지침 파싱
+      for (const notice of CURATED_NOTICES) {
+        if (notice.keywords.some((kw) => normalized.includes(kw))) {
+          refs.push({
+            title: notice.title,
+            desc: notice.desc,
+            urls: notice.urls,
+          });
+        }
+      }
+
+      return refs;
+    }
+
+    // ── 수집된 JSON에서 검색 (토큰 기반 정확 매칭 + Fuse.js 유사 검색) ──
+    function searchDataset(query, groupFilter) {
+      if (!state.items.length) return [];
+
+      const pool =
+        groupFilter === "ALL"
+          ? state.items
+          : state.items.filter((it) => getGroup(it) === groupFilter);
+
+      const cleanQuery = query.replace(/https?:\/\/\S+/g, "").trim();
+      const tokens = cleanQuery
+        .split(/[\s,·~및()[\]:;?!]+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 2 && !["알려줘", "관련", "자료", "대한", "찾아줘", "궁금", "무엇"].includes(t));
+
+      const scoreMap = new Map();
+
+      // 1) 직접 포함 가중치
+      for (const item of pool) {
+        const hayTitle = String(item.title || "").toLowerCase();
+        const hayBody = `${item.keywords || ""} ${item.content || ""} ${item.summary || ""} ${item.holdings || ""} ${item.revision_reason || ""}`.toLowerCase();
+        let hits = 0;
+        for (const tok of tokens) {
+          const lt = tok.toLowerCase();
+          if (hayTitle.includes(lt)) hits += 3;
+          else if (hayBody.includes(lt)) hits += 1.2;
+        }
+        if (hits > 0) {
+          scoreMap.set(item.id, { item, rank: hits });
+        }
+      }
+
+      // 2) Fuse.js 보조 검색
+      if (state.fuse && cleanQuery.length >= 2) {
+        const fuseHits = state.fuse.search(cleanQuery, { limit: 20 });
+        for (const h of fuseHits) {
+          if (groupFilter !== "ALL" && getGroup(h.item) !== groupFilter) continue;
+          const bonus = (1 - (h.score || 0.5)) * 2;
+          const existing = scoreMap.get(h.item.id);
+          if (existing) {
+            existing.rank += bonus;
+          } else {
+            scoreMap.set(h.item.id, { item: h.item, rank: bonus });
+          }
+        }
+      }
+
+      return [...scoreMap.values()]
+        .sort((a, b) => b.rank - a.rank)
+        .map((x) => x.item)
+        .slice(0, 8);
+    }
+
+    function highlightTerms(text, query) {
+      let safe = escapeHtml(text || "");
+      const tokens = query
+        .replace(/https?:\/\/\S+/g, "")
+        .split(/[\s,·~및()[\]:;?!]+/)
+        .filter((t) => t.length >= 2)
+        .slice(0, 6);
+      for (const tok of tokens) {
+        const re = new RegExp(`(${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+        safe = safe.replace(re, "<mark>$1</mark>");
+      }
+      return safe;
+    }
+
+    // ── 카드 HTML 렌더링 ──
+    function renderSourceCard(item, query = "") {
+      const badgeCls = getBadgeClass(item);
+      const snippetRaw =
+        item.summary || item.holdings || item.revision_reason || item.content || "";
+      const snippet = query ? highlightTerms(snippetRaw, query) : escapeHtml(snippetRaw);
+      const subParts = [];
+      if (item.source) subParts.push(item.source);
+      if (item.media_style) subParts.push(item.media_style);
+      if (item.court) subParts.push(item.court);
+      if (item.decision_date) subParts.push(`선고 ${item.decision_date}`);
+      if (item.effective_date) subParts.push(`시행 ${item.effective_date}`);
+
+      const url = item.source_url || "";
+      const urlHtml = url
+        ? `
+          <a class="url-btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>
+          <button class="url-btn secondary" data-copy="${escapeHtml(url)}">URL 복사</button>
+          <span class="url-preview" title="${escapeHtml(url)}">${escapeHtml(url)}</span>
+        `
+        : `<span class="card-sub">제공된 외부 URL 없음</span>`;
+
+      return `
+        <article class="source-card">
+          <div class="card-meta">
+            <span class="badge ${badgeCls}">${escapeHtml(item.category || item.type || "자료")}</span>
+            <span class="card-sub">${escapeHtml(subParts.join(" · "))}</span>
+          </div>
+          <div class="card-title">${escapeHtml(item.title || "제목 없음")}</div>
+          ${snippet ? `<div class="card-snippet">${snippet}</div>` : ""}
+          <div class="card-actions">${urlHtml}</div>
+        </article>
+      `;
+    }
+
+    function appendUserMessage(text) {
+      const row = document.createElement("div");
+      row.className = "msg-row user";
+      row.innerHTML = `<div class="msg-bubble">${escapeHtml(text)}</div>`;
+      chatInner.appendChild(row);
+    }
+
+    function appendBotResponse(query) {
+      const groupFilter = categoryFilter.value;
+      const directRefs = extractDirectReferences(query);
+      const results = searchDataset(query, groupFilter);
+
+      let html = "";
+
+      if (directRefs.length > 0 || results.length > 0) {
+        html += `<p class="bot-intro"><strong>“${escapeHtml(query)}”</strong>에 대해 `;
+        const parts = [];
+        if (directRefs.length > 0) parts.push(`공식 법령·고시 바로가기 <strong>${directRefs.length}건</strong>`);
+        if (results.length > 0) parts.push(`API 수집 자료 <strong>${results.length}건</strong>`);
+        html += `${parts.join("과 ")}을 찾았습니다.</p>`;
+      } else {
+        const searchTerm = encodeURIComponent(query.replace(/https?:\/\/\S+/g, "").trim());
+        html += `
+          <p class="bot-intro"><strong>“${escapeHtml(query)}”</strong>와 직접 일치하는 수집 자료가 아직 없습니다.</p>
+          <div class="ref-card">
+            <div class="ref-card-header">
+              <span class="ref-title">외부 공식 포털에서 바로 검색하기</span>
+              <span class="badge direct">바로가기</span>
+            </div>
+            <p class="ref-desc">더 짧은 핵심 키워드(예: <code>안전보건대장</code>, <code>추락</code>, <code>중대재해</code>, <code>비계</code>)로 다시 검색하시거나 아래 공식 사이트를 이용해 보세요.</p>
+            <div class="card-actions">
+              <a class="url-btn" href="https://www.law.go.kr/lsSc.do?query=${searchTerm}" target="_blank" rel="noopener noreferrer">국가법령정보센터 검색 ↗</a>
+              <a class="url-btn secondary" href="https://portal.kosha.or.kr/archive/cent-archive/master-arch/master-list1?searchKeyword=${searchTerm}" target="_blank" rel="noopener noreferrer">KOSHA 안전보건자료실 ↗</a>
+            </div>
+          </div>
+        `;
+      }
+
+      if (directRefs.length > 0) {
+        html += `<div class="result-section-title">📌 공식 법령 · 고시 바로가기</div>`;
+        for (const ref of directRefs) {
+          const btns = ref.urls
+            .map(
+              (u) => `
+                <a class="url-btn" href="${escapeHtml(u.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(u.label)}</a>
+                <button class="url-btn secondary" data-copy="${escapeHtml(u.url)}">URL 복사</button>
+              `
+            )
+            .join("");
+          html += `
+            <div class="ref-card">
+              <div class="ref-card-header">
+                <span class="ref-title">${escapeHtml(ref.title)}</span>
+                <span class="badge direct">공식 원문</span>
+              </div>
+              <p class="ref-desc">${escapeHtml(ref.desc)}</p>
+              <div class="card-actions">${btns}</div>
+            </div>
+          `;
+        }
+      }
+
+      if (results.length > 0) {
+        html += `<div class="result-section-title">📚 수집된 API 관련 자료 (최대 8건)</div>`;
+        for (const item of results) {
+          html += renderSourceCard(item, query);
+        }
+      } else if (directRefs.length > 0) {
+        html += `
+          <p class="card-sub" style="margin-top:8px;">
+            ※ 현재 GitHub Actions에 수집된 키워드 목록에 해당 상세 자료가 없어 공식 원문 링크를 우선 제공했습니다.
+          </p>
+        `;
+      }
+
+      const row = document.createElement("div");
+      row.className = "msg-row bot";
+      row.innerHTML = `
+        <div class="msg-avatar">AI</div>
+        <div class="msg-bubble">${html}</div>
+      `;
+      chatInner.appendChild(row);
+    }
+
+    function submitQuery(rawText) {
+      const text = (rawText ?? queryInput.value).trim();
+      if (!text) return;
+
+      if (workspace.classList.contains("is-landing")) {
+        workspace.classList.remove("is-landing");
+        workspace.classList.add("is-chat");
+      }
+
+      appendUserMessage(text);
+      appendBotResponse(text);
+
+      queryInput.value = "";
+      queryInput.style.height = "";
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    }
+
+    function resetToHome() {
+      chatInner.innerHTML = "";
+      workspace.classList.remove("is-chat");
+      workspace.classList.add("is-landing");
+      queryInput.value = "";
+      queryInput.focus();
+    }
+
+    // ── 모달 열기/닫기 ──
+    function openModal(title, bodyHtml) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = bodyHtml;
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+    }
+
+    function openBrowseModal() {
+      openModal(
+        `일반 검색 · 수집 자료 전체 (${state.items.length}건)`,
+        `
+          <div class="modal-search-row">
+            <input type="text" class="modal-search-input" id="modalSearchInput" placeholder="제목 또는 키워드로 필터링..." />
+          </div>
+          <div id="modalList"></div>
+        `
+      );
+      const input = document.getElementById("modalSearchInput");
+      const list = document.getElementById("modalList");
+      const render = (kw = "") => {
+        const filtered = kw
+          ? state.items.filter(
+              (it) =>
+                (it.title || "").includes(kw) ||
+                (it.keywords || "").includes(kw) ||
+                (it.category || "").includes(kw)
+            )
+          : state.items;
+        const slice = filtered.slice(0, 40);
+        list.innerHTML =
+          slice.length > 0
+            ? slice.map((it) => renderSourceCard(it, kw)).join("") +
+              (filtered.length > 40 ? `<p class="card-sub" style="text-align:center;margin-top:8px;">총 ${filtered.length}건 중 상위 40건 표시</p>` : "")
+            : `<p class="card-sub" style="padding:20px 0;text-align:center;">표시할 자료가 없습니다.</p>`;
+      };
+      render();
+      input.addEventListener("input", (e) => render(e.target.value.trim()));
+      input.focus();
+    }
+
+    function openLawShortcutsModal() {
+      const html = LAW_ALIASES.filter((l) => !l.officialName.includes("시행"))
+        .map(
+          (l) => `
+            <div class="ref-card">
+              <div class="ref-card-header">
+                <span class="ref-title">${escapeHtml(l.officialName)}</span>
+                <span class="badge direct">법령</span>
+              </div>
+              <p class="ref-desc">${escapeHtml(l.desc)}</p>
+              <div class="card-actions">
+                <a class="url-btn" href="https://www.law.go.kr/법령/${encodeURIComponent(l.officialName)}" target="_blank" rel="noopener noreferrer">법령 원문 ↗</a>
+                <button class="url-btn secondary" data-quick="${escapeHtml(l.officialName)}">챗봇으로 검색</button>
+              </div>
+            </div>
+          `
+        )
+        .join("") +
+        CURATED_NOTICES.map(
+          (n) => `
+            <div class="ref-card">
+              <div class="ref-card-header">
+                <span class="ref-title">${escapeHtml(n.title)}</span>
+                <span class="badge law">고시·지침</span>
+              </div>
+              <p class="ref-desc">${escapeHtml(n.desc)}</p>
+              <div class="card-actions">
+                ${n.urls.map((u) => `<a class="url-btn" href="${escapeHtml(u.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(u.label)}</a>`).join("")}
+              </div>
+            </div>
+          `
+        ).join("");
+      openModal("주요 법령 · 고시 바로가기", html);
+    }
+
+    function openInfoModal() {
+      const m = state.meta;
+      const html = m
+        ? `
+          <div class="ref-card">
+            <div class="ref-title" style="margin-bottom:8px;">자동 수집 현황 (GitHub Actions)</div>
+            <p class="ref-desc">
+              • <strong>최근 업데이트</strong>: ${escapeHtml(m.updated_at)}<br/>
+              • <strong>연동된 API</strong>: ${escapeHtml((m.enabled_sources || []).join(", ") || "없음")}<br/>
+              • <strong>KOSHA 스마트검색</strong>: ${m.counts?.kosha ?? 0}건<br/>
+              • <strong>국가법령정보센터 법령</strong>: ${m.counts?.laws ?? 0}건<br/>
+              • <strong>국가법령정보센터 판례</strong>: ${m.counts?.cases ?? 0}건<br/>
+              • <strong>전체 합계</strong>: <strong>${m.counts?.total ?? 0}건</strong>
+            </p>
+            <p class="card-sub">매일 한국시간 오전 7시에 자동으로 최신 데이터를 수집·갱신합니다.</p>
+          </div>
+        `
+        : `<p class="card-sub">아직 <code>data/meta.json</code>이 생성되지 않았습니다. GitHub Actions를 실행해 주세요.</p>`;
+      openModal("데이터 업데이트 현황", html);
+    }
+
+    // ── 이벤트 바인딩 ──
+    document.getElementById("btnSend").addEventListener("click", () => submitQuery());
+    document.getElementById("btnHome").addEventListener("click", resetToHome);
+    document.getElementById("btnNewChat").addEventListener("click", resetToHome);
+    document.getElementById("btnBrowseTop").addEventListener("click", openBrowseModal);
+    document.getElementById("btnBrowseSide").addEventListener("click", openBrowseModal);
+    document.getElementById("btnLawShortcut").addEventListener("click", openLawShortcutsModal);
+    document.getElementById("btnInfoTop").addEventListener("click", openInfoModal);
+    document.getElementById("btnInfoSide").addEventListener("click", openInfoModal);
+    document.getElementById("modalClose").addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    queryInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        submitQuery();
+      }
+    });
+
+    queryInput.addEventListener("input", () => {
+      queryInput.style.height = "auto";
+      queryInput.style.height = Math.min(queryInput.scrollHeight, 160) + "px";
+    });
+
+    document.querySelectorAll(".example-card").forEach((btn) => {
+      btn.addEventListener("click", () => submitQuery(btn.dataset.q));
+    });
+
+    document.addEventListener("click", async (e) => {
+      const copyBtn = e.target.closest("[data-copy]");
+      if (copyBtn) {
+        try {
+          await navigator.clipboard.writeText(copyBtn.dataset.copy);
+          showToast("URL이 클립보드에 복사되었습니다.");
+        } catch {
+          showToast("복사에 실패했습니다. 링크를 직접 열어주세요.");
+        }
+        return;
+      }
+      const quickBtn = e.target.closest("[data-quick]");
+      if (quickBtn) {
+        closeModal();
+        submitQuery(quickBtn.dataset.quick);
+      }
+    });
+
+    // 초기화
+    loadData();
+  </script>
+</body>
+</html>
