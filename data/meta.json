@@ -1,12 +1,12 @@
 {
-  "updated_at": "2026-12-23 11:02:08 KST",
+  "updated_at": "2026-12-24 11:19:48 KST",
   "enabled_sources": [
     "KOSHA 스마트검색"
   ],
   "counts": {
-    "kosha": 631,
+    "kosha": 638,
     "laws": 0,
     "cases": 0,
-    "total": 631
+    "total": 638
   }
 }
